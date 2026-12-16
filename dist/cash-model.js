@@ -36,6 +36,7 @@
   // A payment belongs to exactly one sale. Its cash value may differ from
   // the amount credited against the contract when currencies differ.
   function receive(sale, installmentId, payment) {
+    if (sale.archived) throw Error('Restaurá el coro antes de registrar un pago.');
     const draft = structuredClone(sale);
     if (payment.memberId) {
       const member = plan.balances(sale).find(row => row.id === payment.memberId);
@@ -72,7 +73,7 @@
     }
     for (const sale of sales) {
       const members = new Map((sale.members || []).map(m => [m.id, m.name]));
-      if (sale.status === 'confirmed') row(sale.currency);
+      if (!sale.archived && sale.status === 'confirmed') row(sale.currency);
       for (const installment of sale.installments) {
         for (const payment of installment.payments) {
           const currency = payment.receivedCurrency ?? sale.currency;

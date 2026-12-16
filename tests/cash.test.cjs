@@ -12,6 +12,30 @@ const payment = {amountCents: 1000, date: '2026-12-16', method: 'Transferencia',
 const sale = () => ({...Sales.blankSale(), name:'Coro', currency:'USD', people:2, status:'confirmed', totalCents:10000,
   members:[{id:'m',name:'Ana'}], installments:[{id:'q',amountCents:6000,dueDate:'2027-03-15',payments:[{...payment,id:'old'}]}]});
 
+test('Archivar retira el coro del seguimiento y conserva sus ingresos en la moneda recibida', () => {
+  const active = Cash.receive(sale(), 'q', {...payment, memberId:'m', receivedCurrency:'ARS', receivedCents:1500000});
+  const archived = Sales.validateSale({...active, archived:true});
+  const book = Cash.ledger([archived],[]);
+  assert.deepEqual(book.totals, Cash.ledger([active],[]).totals);
+  assert.equal(book.income.length,2);
+  assert.equal(book.totals.ARS.income,1500000);
+  assert.deepEqual(Sales.summary([archived]),{confirmed:0,interested:0,byCurrency:{}});
+  assert.throws(() => Cash.receive(archived,'q',payment), /Restaurá/);
+  const restored = Sales.validateSale({...archived,archived:false});
+  assert.deepEqual(restored,active);
+  assert.equal(Sales.summary([restored]).byCurrency.USD.balanceCents,8000);
+});
+
+test('Archivar un interesado conserva los datos previos y las fichas anteriores siguen activas', () => {
+  const old = {...Sales.blankSale(), name:'Coro anterior', representative:'Representante', notes:'Retomar contacto'};
+  delete old.archived;
+  assert.equal(Sales.validateSale(old),old);
+  const archived = {...old,id:'archivado',archived:true};
+  assert.deepEqual(Sales.summary([old, archived]),{confirmed:0,interested:1,byCurrency:{}});
+  assert.throws(() => Sales.validateSale({...old, archived:'false'}), /archivo/);
+  assert.deepEqual(Cash.ledger([{...archived,status:'confirmed',totalCents:12000}],[]).totals,{});
+});
+
 test('Las dos cuentas pueden ser negativas y cada movimiento afecta la caja una sola vez', () => {
   const entries = [
     entry('budget', 3600000, {unitCents:1800000,units:2}),

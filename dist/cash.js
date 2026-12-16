@@ -19,7 +19,7 @@
     const tripName = id => id ? tripNames.get(id) || 'Salida no disponible' : 'Sin salida vinculada';
     const totalsLine = (totals, key) => Object.entries(totals).filter(([, values]) => values[key])
       .map(([code,v]) => `<strong class="${v[key] < 0 ? 'cash-negative' : ''}">${money(v[key],code)}</strong>`).join('') || '<strong>0</strong>';
-    const sorted = () => [...getRecords()].sort((a,b) => a.sale.name.localeCompare(b.sale.name,'es-AR'));
+    const sorted = () => getRecords().filter(r => !r.sale.archived).sort((a,b) => a.sale.name.localeCompare(b.sale.name,'es-AR'));
     const balance = sale => S.summary([sale]).byCurrency[sale.currency]?.balanceCents ?? 0;
     const eligible = () => sorted().filter(({sale}) => balance(sale) > 0);
     const byId = id => getRecords().find(record => record.sale.id === id);
@@ -92,19 +92,20 @@
         ${table(name, ['Fecha', 'Concepto', 'Monto'], rows, 'Sin préstamos ni adelantos.')}
         </section>`;
     }
-    function html(entries, error) {
+    function html(entries, error, archiveButton) {
       const sales = sorted().map(r => r.sale);
       const summary = S.summary(sales);
-      const data = C.ledger(sales, entries);
+      // La caja conserva los ingresos históricos aunque el coro deje el seguimiento comercial.
+      const data = C.ledger(getRecords().map(r => r.sale), entries);
       const currencies = Object.keys(data.totals);
       const commercial = Object.entries(summary.byCurrency).map(([currency,v]) =>
         `<div class="cash-figures"><b>${currency}</b>${[['Acordado', v.soldCents],['Cobrado',v.paidCents],['Por cobrar',v.balanceCents],['Vencido',v.overdueCents]].map(([name, cents]) =>
           `<span>${name}<strong class="${name === 'Vencido' && cents ? 'cash-negative' : ''}">${money(cents, currency)}</strong></span>`).join('')}</div>`).join('');
       const voided = entries.filter(e => e.voided);
       return `<div class="cash-panel">
-        <div class="cash-line cash-section"><h2>Coros</h2><div class="cash-labels"><span>${summary.confirmed} confirmados</span><span>${summary.interested} interesados</span></div></div>
+        <div class="cash-line cash-section"><h2>Coros</h2><div class="cash-labels"><span>${summary.confirmed} confirmados</span><span>${summary.interested} interesados</span></div>${archiveButton || ''}</div>
         <div class="cash-top">
-          <div class="cash-choirs">${sales.map(choir).join('') || empty('Creá un coro para empezar a registrar sus pagos.')}</div>
+          <div class="cash-choirs">${sales.map(choir).join('') || empty(archiveButton ? 'No hay coros activos. Podés restaurarlos desde Archivados.' : 'Creá un coro para empezar a registrar sus pagos.')}</div>
           ${error ? '' : transport(data)}
         </div>
         ${commercial ? `<div class="cash-commercial">${commercial}</div>` : ''}
@@ -316,8 +317,8 @@
         <p>${dateText(p.date)} · ${esc(p.method)} · ${quota.direct ? 'Pago directo' : 'Cuota ' + (sale.installments.filter(i => !i.direct).indexOf(quota)+1)}</p>
         <p>Recibido · ${money(p.receivedCents ?? p.amountCents,p.receivedCurrency ?? sale.currency)}<br>
         Aplicado · ${money(p.amountCents,sale.currency)}${p.rate ? ' · Cotización ' + esc(p.rate) : ''}</p><p>${esc(p.note)}</p>
-        <div class="modal-actions">${button('Cerrar','close')}<button type="button" class="secondary" data-show-payment>Ver en la ficha</button></div>`);
-      $('#modal [data-show-payment]').onclick = () => {closeModal(); find(sale.id,true);};
+        <div class="modal-actions">${sale.archived ? '<span class="chip">Coro archivado</span>' : '<button type="button" class="secondary" data-show-payment>Ver en la ficha</button>'}${button('Cerrar','close')}</div>`);
+      if (!sale.archived) $('#modal [data-show-payment]').onclick = () => {closeModal(); find(sale.id,true);};
     }
     function find(id,open=false) {
       const filter = page.querySelector('[name="sales-filter"]');

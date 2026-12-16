@@ -211,3 +211,46 @@
 .sales-error:not(:empty) {
   color: #96301d;
 }
+
+.sales-record [data-sales-action="archive"],
+.cash-section .sales-archives {
+  margin-inline-start: auto;
+  color: #52665a;
+  font-size: 13px;
+}
+
+.cash-section .sales-archives {
+  padding: 4px 8px;
+  min-height: 30px;
+}
+
+.sales-archive-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.sales-archive-list li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  padding-block: 14px;
+  border-top: 1px solid var(--border);
+}
+
+.sales-archive-list li div {
+  min-width: 0;
+  flex: 1 1 200px;
+  overflow-wrap: anywhere;
+}
+
+.sales-archive-list small {
+  display: block;
+  margin-top: 4px;
+}
+
+@media (max-width: 700px) {
+  .sales-record [data-sales-action="archive"] { margin-inline-start: 0 }
+  .cash-section .sales-archives { min-height: 42px }
+}

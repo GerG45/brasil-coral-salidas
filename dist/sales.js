@@ -74,7 +74,8 @@
       ${sale.status === 'confirmed' ? `<div class="sales-financials"><span>Acordado <strong>${money(sale.totalCents)}</strong></span><span>Cobrado <strong>${money(paidCents)}</strong></span><span>Saldo <strong>${money(balanceCents)}</strong></span></div>` : ''}
       <div class="actions">${salesButton('Editar ficha', 'edit', 'secondary', sale.id)}
         ${salesButton('Coreutas y saldos', 'members', 'secondary', sale.id)}
-        ${sale.status === 'confirmed' && planned < sale.totalCents ? salesButton('Plan mensual', 'schedule', 'secondary', sale.id) : ''}</div>
+        ${sale.status === 'confirmed' && planned < sale.totalCents ? salesButton('Plan mensual', 'schedule', 'secondary', sale.id) : ''}
+        ${salesButton('Archivar coro', 'archive', 'text-button', sale.id)}</div>
       ${showPlan ? `<details class="sales-plan" data-plan="${esc(sale.id)}" ${open ? 'open' : ''}>
         <summary>Cuotas y pagos <small>${quotaCount} cuota${quotaCount === 1 ? '' : 's'}${directCount ? ' · ' + directCount + (directCount === 1 ? ' pago directo' : ' pagos directos') : ''}</small></summary>
         <div class="sales-plan-body">
@@ -88,7 +89,7 @@
   function renderSummary(sales, today, dashboard = false) {
     const totals = CoralSales.summary(sales, today);
     return `<section class="card sales-summary" aria-label="Resumen de ventas">
-      <div class="sales-line"><div><h2>${dashboard ? 'Ventas' : 'Resumen'}</h2>${dashboard ? '<p class="muted sales-dashboard-caption">Todos los coros, incluso los que todavía no tienen salida asignada.</p>' : ''}</div><div class="actions"><span class="chip">${totals.interested} interesados</span><span class="chip green">${totals.confirmed} confirmados</span>${dashboard ? '<button type="button" class="secondary" data-view="sales">Ver Ventas</button>' : ''}</div></div>
+      <div class="sales-line"><div><h2>${dashboard ? 'Ventas' : 'Resumen'}</h2>${dashboard ? '<p class="muted sales-dashboard-caption">Coros activos, incluso los que todavía no tienen salida asignada.</p>' : ''}</div><div class="actions"><span class="chip">${totals.interested} interesados</span><span class="chip green">${totals.confirmed} confirmados</span>${dashboard ? '<button type="button" class="secondary" data-view="sales">Ver Ventas</button>' : ''}</div></div>
       ${Object.entries(totals.byCurrency).map(([currency, values]) => `<div class="sales-currency">
         <strong>${esc(currency)}</strong><div class="sales-financials">
         ${[['Vendido', values.soldCents], ['Cobrado', values.paidCents], ['Saldo', values.balanceCents], ['Vencido', values.overdueCents]].map(([label, amount]) => `<span>${label}<strong>${formatMoney(amount, currency)}</strong></span>`).join('')}
@@ -135,9 +136,11 @@
         cash = cash.filter(r => r.entry.id !== saved.entry.id).concat(saved);
       }});
 
+    const archivedRecords = () => records.filter(({sale}) => inScope(sale) && sale.archived);
+
     function visibleSales() {
       return records.map(record => record.sale)
-        .filter(sale => inScope(sale) && (filter === 'all' || sale.status === filter))
+        .filter(sale => !sale.archived && inScope(sale) && (filter === 'all' || sale.status === filter))
         .sort((a, b) => a.name.localeCompare(b.name, 'es-AR'));
     }
 
@@ -147,6 +150,8 @@
       const scroll = page.querySelector('.cash-choirs')?.scrollTop || 0;
       const today = CoralSales.today();
       const visible = visibleSales();
+      const archivedCount = archivedRecords().length;
+      const archiveButton = archivedCount ? salesButton(`Archivados (${archivedCount})`, 'archives', 'text-button sales-archives') : '';
       const scopes = new Map([['*', 'Todas las salidas'], ['', 'Sin salida vinculada'], ...trips.map(t => [t.id, t.name])]);
       for (const value of [...records.map(r => r.sale), ...cash.map(r => r.entry)]) {
         if (!scopes.has(value.tripId)) scopes.set(value.tripId, 'Salida no disponible · ' + value.tripId.slice(0, 8));
@@ -154,9 +159,9 @@
       page.innerHTML = `<div class="cash-heading"><div><span class="eyebrow">Comercial</span><h1>Ventas y caja</h1></div>
         <div class="actions">${selectField('Alcance del panel', 'cash-scope', [...scopes], scope)}
         ${salesButton('Actualizar', 'reload')}${salesButton('+ Nuevo coro', 'new', 'primary')}</div></div>` +
-        panel.html(cash.filter(r => inScope(r.entry)).map(r => r.entry), cashError) +
+        panel.html(cash.filter(r => inScope(r.entry)).map(r => r.entry), cashError, archiveButton) +
         `<div class="sales-line sales-list-heading"><h2>Fichas de coros</h2>
-        ${selectField('Estado', 'sales-filter', [['all', 'Todos'], ...Object.entries(statusNames)], filter)}
+        ${selectField('Estado', 'sales-filter', [['all', 'Todos los activos'], ...Object.entries(statusNames)], filter)}
         ${visible.length ? salesButton('Exportar PDF', 'report') : ''}</div>
         <div class="sales-list">${visible.length ? visible.map(sale => saleCard(sale, trips, openPlans.has(sale.id), today)).join('') : '<section class="card empty">No hay coros en esta lista.</section>'}</div>`;
       page.querySelector('.cash-choirs').scrollTop = scroll;
@@ -187,7 +192,48 @@
       paint();
     }
 
-    function showForm(title, fields, saveLabel, onSubmit) {
+    function archive(record) {
+      const {sale, revision} = record;
+      const warning = sale.status === 'confirmed'
+        ? 'Los importes de este coro saldrán del resumen comercial. Los pagos registrados seguirán en la caja general.'
+        : 'Se conservarán los datos de contacto y las notas.';
+      const fields = `<div class="span2"><p>¿Querés archivar <strong>${esc(sale.name)}</strong>? Dejará de aparecer entre los coros activos y en el informe de seguimiento.</p>
+        <p>${warning}</p><small>Podés restaurarlo desde Coros → Archivados.</small></div>`;
+      showForm('Archivar coro', fields, 'Archivar', () => save({...sale, archived:true}, revision), 'Coro archivado.');
+    }
+
+    function showArchives() {
+      const archived = archivedRecords().sort((a,b) => a.sale.name.localeCompare(b.sale.name,'es-AR'));
+      const rows = archived.map(({sale}) => {
+        const trip = trips.find(t => t.id === sale.tripId);
+        const context = [statusNames[sale.status], sale.representative, trip?.name || (sale.tripId ? 'Salida no disponible' : 'Sin salida vinculada')];
+        return `<li><div><strong>${esc(sale.name)}</strong><small>${esc(context.filter(Boolean).join(' · '))}</small></div>
+          <button type="button" class="secondary" data-restore-sale="${esc(sale.id)}" aria-label="Restaurar ${esc(sale.name)}">Restaurar</button></li>`;
+      }).join('');
+      modal('Coros archivados', `<p class="muted">Al restaurar un coro, vuelve a la lista activa con su estado anterior.</p>
+        <ul class="sales-archive-list">${rows}</ul><p class="sales-error" role="alert"></p>`);
+      const list = $('#modal .sales-archive-list');
+      list.onclick = async event => {
+        const control = event.target.closest('[data-restore-sale]');
+        if (!control || control.disabled) return;
+        const {sale, revision} = archived.find(r => r.sale.id === control.dataset.restoreSale);
+        const buttons = list.querySelectorAll('button');
+        buttons.forEach(b => b.disabled = true);
+        control.textContent = 'Restaurando…';
+        try {
+          await save({...sale, archived:false}, revision);
+          if (list.isConnected && $('#modal').open) closeModal();
+          notify('Coro restaurado.');
+        } catch (error) {
+          if (list.isConnected && $('#modal').open) $('#modal .sales-error').textContent = error.message;
+          else notify(error.message);
+          buttons.forEach(b => b.disabled = false);
+          control.textContent = 'Restaurar';
+        }
+      };
+    }
+
+    function showForm(title, fields, saveLabel, onSubmit, successMessage = 'Guardado en Ventas.') {
       modal(title, `<form id="sales-form"><div class="form-grid">${fields}</div>
         <p class="sales-error" role="alert"></p><div class="modal-actions">${button('Cancelar', 'close')}
         <button class="primary" type="submit">${saveLabel}</button></div></form>`);
@@ -208,7 +254,7 @@
         try {
           await onSubmit(Object.fromEntries(new FormData(form)));
           if (form.isConnected && $('#modal').open) closeModal();
-          notify('Guardado en Ventas.');
+          notify(successMessage);
         } catch (error) {
           errorText.textContent = error.message;
           if (!form.isConnected || !$('#modal').open) notify(error.message);
@@ -304,10 +350,12 @@
       if (!control) return;
       const {salesAction, sale, installment, payment} = control.dataset;
       if (salesAction === 'reload') return load();
+      if (salesAction === 'archives') return showArchives();
       if (salesAction === 'report') return CoralSalesReport.print(visibleSales(), {filter, trips});
       if (salesAction === 'new') return editSale();
       const record = records.find(item => item.sale.id === sale);
-      if (!record) return;
+      if (!record || record.sale.archived) return;
+      if (salesAction === 'archive') return archive(record);
       if (salesAction === 'edit') return editSale(record);
       if (salesAction === 'members') return CoralMembers.open(record, trips, {showForm, save, formatMoney});
       if (salesAction === 'schedule') return panel.schedule(record);

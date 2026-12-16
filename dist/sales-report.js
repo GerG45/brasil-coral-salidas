@@ -2,7 +2,7 @@
   'use strict';
 
   const filterLabels = {
-    all: 'Todos los coros',
+    all: 'Todos los coros activos',
     interested: 'Coros interesados',
     confirmed: 'Coros confirmados'
   };

@@ -33,7 +33,7 @@
     return {
       id: core.uid(), name: '', representative: '', whatsapp: '', email: '',
       status: 'interested', currency: 'ARS', totalCents: 0, tripId: '', people: 0,
-      notes: '', color: '', installments: []
+      notes: '', color: '', archived: false, installments: []
     };
   }
 
@@ -74,6 +74,7 @@
       ['whatsapp', 'WhatsApp', 64], ['email', 'Correo', 254], ['notes', 'Notas', 2000]
     ]) validateText(sale[key], label, max);
     if (!sale.name.trim()) throw Error('Ingresá el nombre del coro.');
+    if (sale.archived !== undefined && typeof sale.archived !== 'boolean') throw Error('Estado de archivo inválido.');
     if (sale.color !== undefined && sale.color !== '' && !palette.some(color => color.id === sale.color)) {
       throw Error('Elegí un color de la paleta.');
     }
@@ -134,6 +135,7 @@
   function summary(sales, asOf = today()) {
     const result = { interested: 0, confirmed: 0, byCurrency: {} };
     for (const sale of sales) {
+      if (sale.archived) continue;
       result[sale.status]++;
       if (sale.status !== 'confirmed') continue;
       const totals = result.byCurrency[sale.currency] ??= { soldCents: 0, paidCents: 0, balanceCents: 0, overdueCents: 0 };
