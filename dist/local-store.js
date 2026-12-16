@@ -1,30 +1,37 @@
 const KEY='coral-salidas-v1';
-const SALES_KEY='coral-ventas-v1';
 const read=()=>Coral.validateStore(JSON.parse(localStorage.getItem(KEY)||'{"version":1,"trips":[]}'));
 const snapshot=()=>{const data=read();return {data,revisions:{},etag:JSON.stringify(data)};};
-function readSales(){
- const records=JSON.parse(localStorage.getItem(SALES_KEY)||'[]');
- if(!Array.isArray(records))throw Error('No se pudo leer el guardado local de Ventas.');
- return records.map(({sale,revision})=>{
-  if(!Number.isSafeInteger(revision)||revision<1)throw Error('Registro de venta inválido.');
-  return {sale:CoralSales.validateSale(sale),revision};
- });
-}
-window.CoralCloud={mode:'local',snapshot,isBusy:()=>false,
- async listSales(){return readSales();},
- async saveSale(sale,expectedRevision){
-  const save=()=>{
-   const records=readSales();
-   const index=records.findIndex(record=>record.sale.id===sale.id);
-   if((records[index]?.revision??0)!==expectedRevision)throw Error('La ficha cambió en otra pestaña. Cerrá el formulario y actualizá Ventas.');
-   const record={sale:CoralSales.validateSale(structuredClone(sale)),revision:expectedRevision+1};
+function localStore(key,field,validate,conflict){
+ function readRecords(){
+  const records=JSON.parse(localStorage.getItem(key)||'[]');
+  if(!Array.isArray(records))throw Error('No se pudo leer el guardado local de Ventas.');
+  return records.map(record=>{
+   const {revision}=record;
+   if(!Number.isSafeInteger(revision)||revision<1)throw Error('Registro inválido en Ventas.');
+   return {[field]:validate(record[field]),revision};
+  });
+ }
+ async function save(value,expectedRevision){
+  const saved=validate(structuredClone(value));
+  const write=()=>{
+   const records=readRecords();
+   const index=records.findIndex(record=>record[field].id===saved.id);
+   if((records[index]?.revision??0)!==expectedRevision)throw Error(conflict+' cambió en otra pestaña. Cerrá el formulario y actualizá Ventas.');
+   const record={[field]:saved,revision:expectedRevision+1};
    if(index===-1)records.push(record);
    else records[index]=record;
-   localStorage.setItem(SALES_KEY,JSON.stringify(records));
+   localStorage.setItem(key,JSON.stringify(records));
    return record;
   };
-  return navigator.locks ? navigator.locks.request(SALES_KEY,save) : save();
- },
+  return navigator.locks ? navigator.locks.request(key,write) : write();
+ }
+ return {list:async()=>readRecords(),save};
+}
+const sales=localStore('coral-ventas-v1','sale',sale=>CoralSales.validateSale(sale),'La ficha');
+const cash=localStore('coral-caja-v1','entry',entry=>CoralCash.validateEntry(entry),'El movimiento de caja');
+window.CoralCloud={mode:'local',snapshot,isBusy:()=>false,
+ listSales:sales.list,saveSale:sales.save,
+ listCash:cash.list,saveCash:cash.save,
  async save(next,base){const current=snapshot();if(current.etag!==base.etag)throw Error('Los datos cambiaron en otra pestaña. Revisá la última versión.');Coral.validateStore(next);localStorage.setItem(KEY,JSON.stringify(next));return snapshot();},
  async board(tripId,id,value){const data=read(),t=data.trips.find(t=>t.id===tripId);if(!t)throw Error('Salida inexistente.');Coral.setBoarded(t,id,value,false);localStorage.setItem(KEY,JSON.stringify(data));return snapshot();}
 };

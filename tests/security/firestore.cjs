@@ -31,3 +31,49 @@ test('Ventas quedan reservadas a administradores y requieren la revisión siguie
   await assertFails(setDoc(doc(db,'coral_sales','sale-b'),record));
  }
 });
+
+test('La caja exige administrador verificado y rechaza escrituras en conflicto y borrados',async()=>{
+ const context=(uid,email)=>env.authenticatedContext(uid,claims(email)).firestore();
+ const admin=context('admin','german.lozano45@gmail.com');
+ const ref=doc(admin,'coral_cash','cash-a');
+ const record={payload:'{}',revision:1,updatedBy:'admin',updatedAt:serverTimestamp()};
+ await assertFails(setDoc(ref,{...record,revision:2}));
+ await assertFails(setDoc(ref,{...record,updatedBy:'otro'}));
+ await assertFails(setDoc(ref,{...record,updatedAt:new Date(2000,0,1)}));
+ await assertFails(setDoc(ref,{...record,extra:true}));
+ await assertFails(setDoc(doc(admin,'coral_cash','mal id'),record));
+ await assertSucceeds(setDoc(ref,record));
+ await assertFails(setDoc(ref,record));
+ await assertFails(setDoc(ref,{...record,revision:3}));
+ await assertSucceeds(setDoc(ref,{...record,revision:2}));
+ await assertFails(deleteDoc(ref));
+ for(const [uid,email] of [['isis','isislarrocca@gmail.com'],['andres','marinoandres39@gmail.com']]){
+  const db=context(uid,email);
+  await assertSucceeds(getDocs(collection(db,'coral_cash')));
+  await assertSucceeds(setDoc(doc(db,'coral_cash','cash-'+uid),{...record,updatedBy:uid}));
+ }
+ for(const [uid,db] of [
+  ['anon',env.unauthenticatedContext().firestore()],
+  ['unverified',env.authenticatedContext('unverified',{email:'german.lozano45@gmail.com',email_verified:false}).firestore()],
+  ['board',context('board','boarding@example.com')],['docs',context('docs','docs@example.com')]
+ ]){
+  const entry=doc(db,'coral_cash','cash-a');
+  await assertFails(getDoc(entry));
+  await assertFails(getDocs(collection(db,'coral_cash')));
+  await assertFails(setDoc(doc(db,'coral_cash','cash-b'),{...record,updatedBy:uid}));
+  await assertFails(setDoc(entry,{...record,updatedBy:uid,revision:3}));
+  await assertFails(deleteDoc(entry));
+ }
+ assert.equal((await assertSucceeds(getDoc(ref))).data().revision,2);
+});
+
+test('Ventas admite fichas ampliadas y la caja limita cada registro a 10000 bytes UTF-8',async()=>{
+ const admin=env.authenticatedContext('admin',claims('german.lozano45@gmail.com')).firestore();
+ for(const [collectionName,maxBytes] of [['coral_cash',10000],['coral_sales',600000]]){
+  const ref=doc(admin,collectionName,'record-size');
+  const payload='á'.repeat(maxBytes/2);
+  const record={payload,revision:1,updatedBy:'admin',updatedAt:serverTimestamp()};
+  await assertSucceeds(setDoc(ref,record));
+  await assertFails(setDoc(ref,{...record,payload:payload+'a',revision:2}));
+ }
+});

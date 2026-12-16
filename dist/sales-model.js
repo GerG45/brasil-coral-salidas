@@ -1,6 +1,7 @@
 (function (root) {
   'use strict';
   const core = typeof module !== 'undefined' ? require('./core.js') : root.Coral;
+  const plan = typeof module !== 'undefined' ? require('./payment-plan.js') : root.CoralPlan;
   const currencies = ['ARS', 'USD', 'BRL'];
   const maxCents = 1000000000000;
   const validId = id => typeof id === 'string' && /^[A-Za-z0-9_-]{1,128}$/.test(id);
@@ -105,11 +106,18 @@
         if (!validCents(payment.amountCents, 1)) throw Error('El importe del pago debe ser mayor que cero.');
         validateText(payment.method, 'Medio de pago', 100);
         validateText(payment.note, 'Nota del pago', 500);
+        if (payment.receivedCurrency !== undefined || payment.receivedCents !== undefined) {
+          if (!currencies.includes(payment.receivedCurrency) || !validCents(payment.receivedCents, 1)
+              || (payment.receivedCurrency === sale.currency && payment.receivedCents !== payment.amountCents)) {
+            throw Error('Revisá la moneda y el importe recibido.');
+          }
+        }
         paidCents += payment.amountCents;
         if (paidCents > installment.amountCents) throw Error('El pago supera el saldo de la cuota.');
       }
     }
-    if (new TextEncoder().encode(JSON.stringify(sale)).length > 100000) throw Error('La ficha del coro supera el tamaño permitido.');
+    plan.validate(sale);
+    if (new TextEncoder().encode(JSON.stringify(sale)).length > 600000) throw Error('La ficha del coro supera el tamaño permitido.');
     return sale;
   }
 
@@ -141,7 +149,7 @@
     return result;
   }
 
-  const api = { blankSale, validateSale, parseAmount, today, installmentStatus, summary, palette, colorFor };
+  const api = { blankSale, validateSale, parseAmount, today, validDate, validCents, validId, installmentStatus, summary, palette, colorFor };
   if (typeof module !== 'undefined') module.exports = api;
   else root.CoralSales = api;
 })(globalThis);
