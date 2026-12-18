@@ -1,4 +1,4 @@
-.cash-heading, .cash-line, .cash-labels, .cash-totals, .cash-box h2, .cash-links {
+.cash-heading, .cash-line, .cash-labels, .cash-totals, .cash-box h2 {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -19,29 +19,14 @@
 .cash-labels span:first-child { color: #22553d; background: #deeee3 }
 .cash-section .cash-totals { margin-left: auto; font-size: 18px; color: var(--coral-dark); gap: 6px 20px }
 .cash-top, .cash-pair { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 14px }
-.cash-top { grid-template-columns: minmax(0,1fr) minmax(230px, 28%); align-items: stretch }
-.cash-choirs { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,216px),1fr)); gap: 12px; max-height: 354px; overflow-y: auto }
-.cash-choir, .cash-box, .cash-commercial {
+.cash-top { grid-template-columns: minmax(0,1fr) minmax(230px, 28%); align-items: start }
+.cash-box, .cash-commercial {
   background: #fff;
   border: 1px solid var(--border);
   border-radius: 12px;
   min-width: 0;
 }
-.cash-choir {
-  padding: 9px 16px 5px;
-  border-left: 4px solid var(--accent);
-  background: var(--tint);
-  display: flex;
-  flex-direction: column;
-}
-.cash-choir h3 { font-size: 15px; margin: 0; line-height: 1.25; flex: 1; min-width: 0 }
-.cash-choir > strong { font-size: 21px; margin: 5px 0 4px; letter-spacing: -.55px }
-.cash-choir progress { width: 100%; height: 5px; border: 0; border-radius: 4px; overflow: hidden; background: #162e2312; margin: 4px 0 6px; accent-color: var(--accent) }
-.cash-choir progress::-webkit-progress-bar { background: #162e2312 }
-.cash-choir progress::-webkit-progress-value { background: var(--accent) }
-.cash-links { justify-content: space-between; margin-top: auto }
-.cash-links button, .cash-budget .text-button { color: #2e5942; font-size: 13px; min-height: 34px; padding: 6px 3px }
-.cash-links button:first-child { color: #47534b; font-weight: 500 }
+.cash-budget .text-button { color: #2e5942; font-size: 13px; min-height: 34px; padding: 6px 3px }
 .cash-panel small { color: #53645b; font-size: 12px; font-weight: 400 }
 .cash-commercial { padding: 12px 18px; margin-top: 12px }
 .cash-figures { display: grid; grid-template-columns: 48px repeat(4,minmax(0,1fr)); gap: 8px; align-items: center }
@@ -71,7 +56,6 @@
 .cash-panel .cash-edit { display: inline-grid; place-items: center; padding: 4px; min-width: 32px; min-height: 32px; font-size: 20px }
 .cash-edit svg { width: 14px }
 .cash-empty { color: var(--muted); margin: auto 0; padding: 20px 16px; font-size: 13px; text-align: center }
-.cash-choirs > .cash-empty { border: 1px dashed #baccc0; border-radius: 12px; height: 100%; display: grid; place-items: center }
 .cash-box > .cash-bottom { border-top: 1px solid #e8edea; margin-top: auto; padding-block: 10px; background: #fbfcfb }
 .cash-bottom .cash-totals, .cash-budget .cash-totals { font-size: 14px; gap: 6px 12px }
 .cash-budget { padding: 9px 16px 12px; gap: 3px }
@@ -84,9 +68,7 @@
 .cash-voids { margin-top: 12px; color: #58665e; font-size: 13px }
 .cash-voids summary { cursor: pointer }
 .cash-hint { padding: 12px 14px; background: #edf4ef; color: #284c38; border-radius: 8px; font-size: 14px; line-height: 1.45 }
-.cash-schedule { max-height: 36vh; overflow-y: auto; font-size: 14px }
-.cash-schedule .cash-line { border-bottom: 1px solid var(--border); padding: 9px 0 }
-#sales-form [data-exchange][hidden] { display: none }
+#sales-form [data-other-method][hidden], #sales-form [data-exchange][hidden] { display: none }
 #sales-form [readonly] { background: #f3f6f4 }
 #sales-form .field, .cash-heading .actions, .sales-record { min-width: 0 }
 .sales-record { scroll-margin-top: 20px }
@@ -106,7 +88,6 @@
 }
 @media (max-width: 700px) {
   .cash-top { grid-template-columns: minmax(0,1fr) }
-  .cash-choirs { grid-template-columns: repeat(auto-fit,minmax(min(100%,185px),1fr)); max-height: 396px }
   .cash-heading .field { width: 100%; flex-basis: 100% }
   .cash-heading .actions button { flex: 1; padding-inline: 6px }
   .cash-section { gap: 8px }
@@ -123,9 +104,6 @@
   .cash-panel .cash-box td:nth-child(3) { max-width: 134px }
   .cash-panel .cash-box td:last-child { grid-area: 1/3/3/4; justify-self: end }
   .cash-box table, .cash-box tbody { display: block }
-  .sales-list-heading h2 { width: 100% }
-  .sales-list-heading .field { flex: 1 }
-  .sales-list { grid-template-columns: minmax(0,1fr) }
 }
 @media (min-width: 1021px) {
   .cash-heading .field { display: flex; gap: 10px; align-items: center; width: auto; white-space: nowrap }
@@ -146,9 +124,6 @@
   .cash-budget .cash-quote strong { font-size: 16px }
   .cash-budget { gap: 1px; padding-block: 5px }
   .cash-commercial { margin-top: 8px; padding-block: 7px }
-  .cash-choir { padding-block: 4px }
-  .cash-choir > strong { font-size: 19px; margin-block: 2px }
-  .cash-choirs { max-height: 156px }
   .cash-box > .cash-line { padding-block: 5px }
   .cash-budget > .cash-line { padding-block: 0 }
   .cash-book .cash-scroll { max-height: 140px }

@@ -77,12 +77,12 @@
     return sale;
   }
 
+  const validDate = value => typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value) &&
+    Number.isFinite(Date.parse(value)) && new Date(value).toISOString().slice(0, 10) === value;
+
   function schedule(sale, firstDueDate, count) {
     if (!Number.isInteger(count) || count < 1 || count > 60) throw Error('Elegí entre 1 y 60 cuotas mensuales.');
-    if (typeof firstDueDate !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(firstDueDate) ||
-        !Number.isFinite(Date.parse(firstDueDate)) || new Date(firstDueDate).toISOString().slice(0, 10) !== firstDueDate) {
-      throw Error('Ingresá una fecha válida para el primer vencimiento.');
-    }
+    if (!validDate(firstDueDate)) throw Error('Ingresá una fecha válida para el primer vencimiento.');
     let remaining = sale.totalCents;
     if (!cents(remaining)) throw Error('Revisá el total acordado.');
     for (const {amountCents} of sale.installments) {
@@ -106,7 +106,62 @@
     return next;
   }
 
-  const api = {validate, balances, schedule};
+  const protectedItem = item => Boolean(item.direct || item.payments.length);
+
+  // A deposit is a due date. Only a separately recorded payment affects cash.
+  function monthly(sale, {firstDueDate, count, depositCents = 0, depositDate, replace = false}) {
+    const installments = replace ? sale.installments.filter(protectedItem) : [...sale.installments];
+    if (!cents(depositCents)) throw Error('Revisá el importe de la seña.');
+    if (depositCents) {
+      if (!validDate(depositDate)) throw Error('Ingresá una fecha válida para la seña.');
+      if (!validDate(firstDueDate)) throw Error('Ingresá una fecha válida para el primer vencimiento.');
+      if (depositDate > firstDueDate) throw Error('La seña debe vencer antes o el mismo día que la primera cuota.');
+      const available = sale.totalCents - installments.reduce((sum, item) => sum + item.amountCents, 0);
+      if (depositCents >= available) throw Error('La seña debe dejar saldo para las cuotas. Para un solo pago usá «A medida».');
+      installments.push({id: core.uid(), label: 'Seña', amountCents: depositCents, dueDate: depositDate, payments: []});
+    }
+    const result = schedule({...sale, installments}, firstDueDate, count);
+    let number = installments.filter(item => !item.direct && item.label !== 'Seña').length;
+    for (const item of result.slice(installments.length)) item.label = 'Cuota ' + (++number);
+    return result;
+  }
+
+  // Custom rows can only describe unpaid installments. Protected rows always
+  // come from the original sale, including their receipts and payment IDs.
+  function revise(sale, rows) {
+    const previous = new Map(sale.installments.map(item => [item.id, item]));
+    const used = new Set();
+    let remaining = sale.totalCents;
+    const fixed = sale.installments.filter(protectedItem);
+    for (const item of fixed) remaining -= item.amountCents;
+    const edited = rows.map(({id, label = '', dueDate, amountCents}) => {
+      const original = previous.get(id);
+      if (!id || used.has(id) || (original && protectedItem(original))) throw Error('Revisá las cuotas. No se pueden modificar las que ya tienen pagos.');
+      used.add(id);
+      if (!validDate(dueDate)) throw Error('Ingresá una fecha válida para cada vencimiento.');
+      if (typeof label !== 'string' || label.trim().length > 100) throw Error('El concepto admite hasta 100 caracteres.');
+      if (!cents(amountCents) || !amountCents) throw Error('Cada importe debe ser mayor que cero.');
+      if (amountCents > remaining) throw Error('La suma del plan supera el total acordado.');
+      remaining -= amountCents;
+      return {...original, id, label:label.trim(), dueDate, amountCents, payments:[]};
+    });
+    const all = [...structuredClone(fixed), ...edited];
+    return all.sort((a,b) => a.dueDate.localeCompare(b.dueDate));
+  }
+
+  function fillRemainder(available, amounts) {
+    let count = 0, index = 0;
+    for (const amount of amounts) {
+      if (amount === null) count++;
+      else if (!cents(amount) || !amount) throw Error('Revisá los importes o dejá los campos vacíos para repartir.');
+      else available -= amount;
+    }
+    if (!count) throw Error('Dejá libres los importes entre los que querés repartir el saldo.');
+    if (available < count) throw Error('No hay saldo suficiente para repartir en los campos vacíos.');
+    return amounts.map(amount => amount ?? portion(available, count, index++));
+  }
+
+  const api = {validate, balances, schedule, protectedItem, monthly, revise, fillRemainder};
   if (typeof module !== 'undefined') module.exports = api;
   else root.CoralPlan = api;
 })(globalThis);

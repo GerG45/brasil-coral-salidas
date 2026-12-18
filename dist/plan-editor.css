@@ -1,0 +1,118 @@
+.plan-editor {
+  min-width: 0;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+.plan-editor [hidden], .plan-editor [data-plan-error]:empty { display: none }
+.plan-editor fieldset { min-inline-size: 0; margin: 0; padding: 0; border: none }
+.plan-editor .plan-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.plan-editor p {
+  font-size: 14px;
+  line-height: 1.45;
+  color: #55665c;
+  margin: 10px 0;
+}
+.plan-editor .plan-explain { margin: 14px 0 0 }
+.plan-editor .plan-figures {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  background: var(--background);
+  border-radius: 10px;
+  padding: 14px;
+  margin: 12px 0;
+  gap: 12px;
+}
+.plan-editor .plan-figures > span { color: #53645b; font-size: 13px }
+.plan-editor .plan-figures strong { display: block; font-size: 16px; color: var(--coral-dark); margin-top: 4px }
+.plan-editor .plan-excess strong, .plan-editor [data-plan-error] { color: #8b2742 }
+.plan-editor .plan-locked { margin-bottom: 12px }
+.plan-editor summary { cursor: pointer; font-size: 14px; color: var(--ink); padding: 6px 0 }
+.plan-editor .plan-switch {
+  display: inline-flex;
+  padding: 3px;
+  background: var(--background);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+.plan-editor .plan-switch button {
+  min-height: 36px;
+  font-size: 14px;
+  padding: 6px 16px;
+  color: #44584d;
+  background: transparent;
+}
+.plan-editor .plan-switch [aria-pressed=true] { background: var(--coral-dark); color: white }
+.plan-editor .plan-options {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0,1fr));
+  gap: 12px;
+  margin-top: 16px;
+}
+.plan-editor .plan-replace {
+  display: flex;
+  gap: 9px;
+  align-items: center;
+  margin-top: 12px;
+  font-size: 14px;
+}
+.plan-editor .plan-replace input {
+  width: 19px;
+  height: 19px;
+  min-height: 19px;
+  margin: 0;
+  accent-color: var(--teal);
+}
+.plan-editor .field input { min-width: 0; padding-inline: 8px; max-width: 100%; font-size: 14px }
+.plan-editor .plan-list, .plan-editor .plan-rows {
+  max-height: min(36vh, 385px);
+  overflow-y: auto;
+}
+.plan-editor .plan-list > div {
+  display: grid;
+  grid-template-columns: minmax(0,1fr) minmax(92px,.7fr) minmax(0,.9fr);
+  border-top: 1px solid var(--line);
+  gap: 10px;
+  font-size: 14px;
+  padding: 10px 2px;
+}
+.plan-editor .plan-list > div strong { text-align: right }
+.plan-editor .plan-rows { padding: 0 6px; margin-bottom: 10px }
+.plan-editor [data-plan-row] {
+  display: grid;
+  grid-template-columns: minmax(0,1.2fr) minmax(150px,1fr) minmax(0,1fr) max-content;
+  gap: 10px;
+  align-items: end;
+  border-top: 1px solid var(--line);
+  padding-block: 10px;
+}
+.plan-editor [data-remove] { color: #8b2742; padding-inline: 8px }
+@media (max-width: 780px) {
+  .plan-editor .plan-options, .plan-editor [data-plan-row] {
+    grid-template-columns: repeat(2, minmax(0,1fr));
+    gap: 10px;
+  }
+  .plan-editor .field input { font-size: 16px }
+  .plan-editor .plan-switch button { min-height: 42px }
+  .plan-editor [data-plan-row] [data-remove] { justify-self: start }
+  .plan-editor .plan-rows { max-height: min(43vh,430px) }
+}
+@media (max-width: 520px) {
+  .plan-editor .plan-figures { grid-template-columns: minmax(0,1fr); gap: 6px; padding: 12px }
+  .plan-editor .plan-figures > span { display: flex; justify-content: space-between; gap: 8px; align-items: center }
+  .plan-editor .plan-figures strong { text-align: end; font-size: 14px; margin-top: 0 }
+  .plan-editor .plan-list > div { grid-template-columns: minmax(0,1fr) auto; gap: 4px 8px }
+  .plan-editor .plan-list > div strong { grid-column: 1/-1; text-align: start }
+  .plan-editor .plan-line button { padding-inline: 10px }
+  .plan-editor [data-copy] { padding-inline: 0 }
+  .plan-editor .plan-options, .plan-editor [data-plan-row] { grid-template-columns: minmax(0,1fr) minmax(140px,1fr) }
+}
+@media (max-width: 379px) {
+  .plan-editor .plan-options, .plan-editor [data-plan-row] { grid-template-columns: minmax(0,1fr) }
+  .plan-editor .plan-switch button { padding-inline: 12px }
+}

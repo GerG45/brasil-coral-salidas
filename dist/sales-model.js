@@ -2,6 +2,7 @@
   'use strict';
   const core = typeof module !== 'undefined' ? require('./core.js') : root.Coral;
   const plan = typeof module !== 'undefined' ? require('./payment-plan.js') : root.CoralPlan;
+  const receipts = typeof module !== 'undefined' ? require('./payment-receipts.js') : root.CoralReceipts;
   const currencies = ['ARS', 'USD', 'BRL'];
   const maxCents = 1000000000000;
   const validId = id => typeof id === 'string' && /^[A-Za-z0-9_-]{1,128}$/.test(id);
@@ -37,10 +38,13 @@
     };
   }
 
-  function today() {
-    const date = new Date();
-    return [date.getFullYear(), date.getMonth() + 1, date.getDate()]
-      .map(part => String(part).padStart(2, '0')).join('-');
+  const argentinaDate = new Intl.DateTimeFormat('es-AR', {
+    timeZone: 'America/Argentina/Buenos_Aires', year: 'numeric', month: '2-digit', day: '2-digit'
+  });
+
+  function today(now = new Date()) {
+    const parts = Object.fromEntries(argentinaDate.formatToParts(now).map(({type, value}) => [type, value]));
+    return `${parts.year}-${parts.month}-${parts.day}`;
   }
 
   function validDate(value) {
@@ -92,6 +96,7 @@
     for (const installment of sale.installments) {
       if (!installment || !validId(installment.id) || installmentIds.has(installment.id)) throw Error('Cuota inválida o repetida.');
       installmentIds.add(installment.id);
+      if (installment.label !== undefined) validateText(installment.label, 'Concepto de la cuota', 100);
       if (!validDate(installment.dueDate)) throw Error('Ingresá una fecha de vencimiento válida.');
       if (!validCents(installment.amountCents, 1)) throw Error('El importe de la cuota debe ser mayor que cero.');
       if (!Array.isArray(installment.payments)) throw Error('La lista de pagos no es válida.');
@@ -107,6 +112,7 @@
         if (!validCents(payment.amountCents, 1)) throw Error('El importe del pago debe ser mayor que cero.');
         validateText(payment.method, 'Medio de pago', 100);
         validateText(payment.note, 'Nota del pago', 500);
+        receipts.validate(payment.receipts);
         if (payment.receivedCurrency !== undefined || payment.receivedCents !== undefined) {
           if (!currencies.includes(payment.receivedCurrency) || !validCents(payment.receivedCents, 1)
               || (payment.receivedCurrency === sale.currency && payment.receivedCents !== payment.amountCents)) {

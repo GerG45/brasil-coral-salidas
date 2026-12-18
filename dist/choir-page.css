@@ -1,0 +1,122 @@
+.sales-page { font-variant-numeric: tabular-nums }
+.sales-page .choir-tools { margin: 16px 0 14px; gap: 12px; align-items: center }
+.choir-tools .field { display: flex; align-items: center; gap: 12px; max-width: 100% }
+.choir-tools select { margin: 0; width: auto; min-height: 38px }
+.choir-tools button { min-height: 38px; font-size: 13px; padding: 6px 12px }
+.choir-tools .sales-archives { margin-left: auto; color: #53645b }
+.choir-directory, .choir-page { min-width: 0; overflow-wrap: anywhere }
+.choir-directory { container: choir / inline-size }
+.choir-directory > .cash-line { margin-bottom: 10px }
+.choir-directory h2, .choir-section h2 { font-size: 18px; margin: 0; display: flex; align-items: center; gap: 8px }
+.choir-directory .cash-empty { border-radius: 10px; border: 1px dashed #bfcdc4; background: white }
+.choir-directory ul, .choir-section ul { list-style: none; margin: 0; padding: 0 }
+.choir-directory ul { display: grid; gap: 6px; grid-template-columns: minmax(0,1fr) }
+.choir-open {
+  display: grid;
+  grid-template-columns: minmax(0, 1.65fr) repeat(2, minmax(0,1fr)) 100px 20px;
+  gap: 12px;
+  align-items: center;
+  text-decoration: none;
+  color: var(--ink);
+  border: 1px solid var(--border);
+  border-left: 4px solid var(--sale-accent);
+  background: var(--sale-tint);
+  border-radius: 10px;
+  padding: 12px 16px;
+  font-size: 14px;
+  transition: border-color 150ms ease;
+}
+.choir-open:hover { border-color: var(--sale-accent); text-decoration: none }
+.choir-open:focus-visible { outline: 2px solid var(--coral-primary); outline-offset: 2px }
+.choir-name strong { font-size: 15px }
+.choir-name small, .choir-figure small, .choir-deadline small, .choir-credit small,
+.choir-date, .choir-page small { display: block; font-size: 12px; color: #4f6157; font-weight: 400; line-height: 1.45 }
+.choir-figure strong { display: block; margin-top: 3px; letter-spacing: -.25px }
+.choir-name small, .choir-credit small { margin-top: 3px }
+.choir-deadline { text-align: center }
+.choir-deadline small { margin-top: 2px }
+.choir-arrow { font-size: 19px; color: #365842; justify-self: end }
+.choir-open .chip, .choir-quota .chip { font-size: 12px; font-weight: 600; padding: 4px 8px; justify-self: start; white-space: nowrap }
+.chip.choir-today { background: #fff1c6; color: #744506 }
+.chip.sales-overdue { color: #872941; background: #fce6eb }
+.choir-page .cash-negative { color: #872941 }
+.is-tracking .choir-open { grid-template-columns: 1.4fr 1fr 1.5fr 20px }
+.choir-note { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; font-size: 13px; color: #45564d }
+.cash-top:has(.choir-directory:only-child) { grid-template-columns: minmax(0,1fr) }
+.choir-page { display: grid; grid-template-columns: minmax(0,1fr); gap: 16px }
+.choir-nav button { min-height: 34px; font-size: 14px; padding: 4px 0 }
+.choir-nav .choir-date { margin-left: auto; margin-right: 10px }
+.choir-page .card { padding: 20px 24px; margin: 0 }
+.choir-page h1 { margin: 4px 0; line-height: 1.12; font-size: clamp(24px, 2.3vw, 32px); outline: none }
+.choir-page .sales-contact { display: flex; flex-wrap: wrap; gap: 12px 36px; font-size: 14px; margin: 16px 0 }
+.choir-page .sales-contact dt, .choir-page .sales-contact dd { color: #3d5046 }
+.choir-page .sales-contact dd { margin: 2px 0 0; font-weight: 550 }
+.choir-page .sales-notes { font-size: 14px; line-height: 1.45 }
+.choir-totals { border-top: 1px solid #15291b24; padding-top: 16px; display: grid; gap: 12px; grid-template-columns: repeat(4,minmax(0,1fr)) }
+.choir-totals strong { font-size: clamp(17px,1.4vw,23px); letter-spacing: -.65px }
+.choir-totals .choir-figure:only-child { grid-column: 1 / -1 }
+.choir-section p { color: var(--muted); margin: 12px 0 0; font-size: 14px; line-height: 1.5 }
+.choir-section ul { margin-top: 14px }
+.choir-quota, .choir-payment {
+  display: grid;
+  align-items: center;
+  grid-template-columns: minmax(0,1.05fr) 100px repeat(3,minmax(0,1fr)) auto;
+  font-size: 14px;
+  gap: 10px;
+  padding-block: 14px;
+  border-top: 1px solid var(--border);
+}
+.choir-quota:last-child, .choir-payment:last-child { padding-bottom: 0 }
+.choir-section .actions { gap: 6px }
+.choir-section button { font-size: 13px; min-height: 36px; padding: 6px 10px }
+.choir-quota .actions { width: 194px; justify-content: flex-end }
+.choir-section .text-button { padding-inline: 5px; font-weight: 500 }
+.choir-section [data-sales-action^=remove] { color: #764752 }
+.choir-payment { grid-template-columns: minmax(0,1fr) minmax(120px,22%) auto; scroll-margin: 100px }
+.choir-payment:focus { outline: 2px solid var(--coral-primary); outline-offset: 4px }
+.choir-payment .receipt-links { margin-top: 6px }
+.choir-page > .actions { justify-content: flex-end }
+.choir-page [data-sales-action=archive] { font-size: 13px; color: #52665a }
+@container choir (max-width: 590px) {
+  .choir-directory .choir-open { grid-template-columns: repeat(2, minmax(0,1fr)) auto; gap: 9px; padding: 12px }
+  .choir-open .choir-name { grid-column: 1/3 }
+  .choir-arrow { grid-area: 1/3 }
+  .is-tracking .choir-note { grid-column: 2/4 }
+}
+@container choir (max-width: 346px) {
+  .choir-open .choir-figure strong { font-size: 13px }
+  .choir-deadline { grid-column: 1/-1; display: flex; align-items: center; gap: 8px }
+}
+@media (max-width: 1180px) {
+  .choir-quota { grid-template-columns: minmax(0,1fr) 100px repeat(3,minmax(0,1fr)) }
+  .choir-quota .actions { grid-column: 1 / -1; width: auto }
+}
+@media (max-width: 1020px) and (min-width:851px), (max-width: 790px) {
+  .choir-payment { grid-template-columns: minmax(0,1fr) minmax(0,.55fr) }
+  .choir-payment .actions { grid-column: 1/-1 }
+  .choir-totals { grid-template-columns: repeat(2,minmax(0,1fr)) }
+  .choir-tools .field { flex-wrap: wrap; gap: 6px }
+}
+@media (max-width: 700px) {
+  .choir-page .card { padding: 16px }
+  .choir-section button, .choir-tools button { min-height: 42px }
+  .choir-quota { grid-template-columns: repeat(3, minmax(0,1fr)); font-size: 13px }
+  .choir-quota .choir-name { grid-column: 1/3 }
+  .choir-quota .chip { justify-self: end }
+  .choir-quota .actions { justify-content: flex-start }
+  .choir-nav .choir-date { order: 3; width: 100%; margin: 0 }
+  .choir-page .actions, .choir-page .sales-contact { gap: 8px }
+  .choir-page .sales-contact { flex-direction: column }
+  .choir-page button { font-size: 13px; padding-inline: 8px }
+  .choir-tools .field { width: 100%; justify-content: space-between }
+  .choir-tools select { flex: 1 1 155px; min-width: 0 }
+  .sales-page .choir-tools { gap: 6px }
+  .choir-page { gap: 12px }
+}
+@media (max-width: 420px) {
+  .choir-quota { grid-template-columns: repeat(2, minmax(0,1fr)) }
+  .choir-quota .choir-name { grid-column: auto }
+  .choir-quota .choir-figure:last-of-type { grid-column: 1/-1 }
+  .choir-quota .choir-figure:last-of-type small, .choir-quota .choir-figure:last-of-type strong { display: inline; margin-right: 6px }
+  .choir-payment { grid-template-columns: minmax(0,1fr) }
+}

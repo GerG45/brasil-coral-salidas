@@ -1,12 +1,4 @@
-.sales-summary,
-.sales-list-heading {
-  margin-bottom: 18px;
-}
-
-.sales-list {
-  display: grid;
-  gap: 16px;
-}
+.sales-summary { margin-bottom: 18px }
 
 .sales-dashboard-caption {
   margin: 4px 0 0;
@@ -95,25 +87,12 @@
   min-width: 0;
 }
 
-.sales-list-heading {
-  justify-content: flex-start;
-  align-items: end;
-}
-
-.sales-list-heading h2 {
-  margin-right: auto;
-  align-self: center;
-}
-
-.sales-record h2,
 .sales-contact dd,
-.sales-notes,
-.sales-payments small {
+.sales-notes {
   overflow-wrap: anywhere;
 }
 
-.sales-record p,
-.sales-installment p {
+.sales-record p {
   margin: 8px 0 12px;
 }
 
@@ -143,8 +122,7 @@
   overflow-wrap: anywhere;
 }
 
-.sales-currency,
-.sales-plan {
+.sales-currency {
   border-top: 1px solid var(--line);
   margin-top: 16px;
   padding-top: 14px;
@@ -154,54 +132,9 @@
   margin-bottom: 0;
 }
 
-.sales-plan summary {
-  cursor: pointer;
-  font-weight: 650;
-  min-height: 38px;
-}
-
-.sales-plan summary small {
-  margin-left: 8px;
-  font-weight: 400;
-}
-
-.sales-plan-body {
-  display: grid;
-  gap: 12px;
-  justify-items: start;
-}
-
-.sales-installment {
-  width: 100%;
-  padding: 14px;
-  border: 1px solid var(--line);
-  border-radius: 8px;
-}
-
-.sales-installment h4 {
-  margin: 0 0 4px;
-}
-
 .sales-overdue {
   background: #fff0ee;
   color: #92341f;
-}
-
-.sales-payments {
-  list-style: none;
-  padding: 0;
-  margin: 10px 0 0;
-}
-
-.sales-payments li {
-  border-top: 1px solid var(--line);
-  margin-top: 8px;
-  padding-top: 8px;
-}
-
-.sales-payments small {
-  display: block;
-  margin-top: 4px;
 }
 
 .sales-notes {
@@ -210,18 +143,6 @@
 
 .sales-error:not(:empty) {
   color: #96301d;
-}
-
-.sales-record [data-sales-action="archive"],
-.cash-section .sales-archives {
-  margin-inline-start: auto;
-  color: #52665a;
-  font-size: 13px;
-}
-
-.cash-section .sales-archives {
-  padding: 4px 8px;
-  min-height: 30px;
 }
 
 .sales-archive-list {
@@ -248,9 +169,4 @@
 .sales-archive-list small {
   display: block;
   margin-top: 4px;
-}
-
-@media (max-width: 700px) {
-  .sales-record [data-sales-action="archive"] { margin-inline-start: 0 }
-  .cash-section .sales-archives { min-height: 42px }
 }

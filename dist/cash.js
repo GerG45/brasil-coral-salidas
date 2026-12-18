@@ -14,7 +14,7 @@
   function action(label, id, value = '', css = 'secondary', title='') {
     return `<button type="button" class="${css}" data-cash-action="${id}" data-id="${esc(value)}"${title ? ` aria-label="${esc(title)}" title="${esc(title)}"` : ''}>${label}</button>`;
   }
-  function create({page, trips, getRecords, getCash, getScope, replaceCash, paint, save, editSale, showForm, amountInput, paymentMethods, formatMoney: money}) {
+  function create({page, trips, getRecords, getCash, getScope, replaceCash, paint, save, openChoir, showForm, amountInput, paymentMethods, formatMoney: money}) {
     const tripNames = new Map(trips.map(trip => [trip.id, trip.name]));
     const tripName = id => id ? tripNames.get(id) || 'Salida no disponible' : 'Sin salida vinculada';
     const totalsLine = (totals, key) => Object.entries(totals).filter(([, values]) => values[key])
@@ -29,21 +29,6 @@
     const label = entry => entry.kind === 'expense' ? entry.category : kinds[entry.kind] + ' · ' + who(entry);
     const empty = text => `<p class="cash-empty">${text}</p>`;
     const edit = entry => action(icons.edit, 'edit', entry.id, 'text-button cash-edit', 'Editar ' + kinds[entry.kind].toLowerCase() + ' del ' + dateText(entry.date));
-
-    function choir(sale) {
-      const {accent, tint} = S.colorFor(sale);
-      const confirmed = sale.status === 'confirmed';
-      const remaining = balance(sale);
-      const paid = sale.totalCents - remaining;
-      const price = sale.people && !(sale.totalCents % sale.people) ? money(sale.totalCents / sale.people, sale.currency) : '';
-      return `<article class="cash-choir" style="--accent:${accent};--tint:${tint}">
-        <div class="cash-line"><h3>${esc(sale.name)}</h3>${action(icons.edit, 'choir-edit', sale.id, 'text-button cash-edit', 'Editar ' + sale.name)}</div>
-        <small>${sale.people ? sale.people + (sale.people === 1 ? ' coreuta' : ' coreutas') + (price ? ' × ' + price : '') : 'Cantidad sin definir'}</small>
-        <strong>${money(sale.totalCents, sale.currency)}</strong>
-        ${confirmed && sale.totalCents ? `<progress value="${paid}" max="${sale.totalCents}" aria-label="Proporción cobrada del coro"></progress><small>${remaining ? 'Saldo ' + money(remaining, sale.currency) : 'Cobrado en su totalidad'}</small>` : `<small>${confirmed ? 'Falta definir el importe' : 'Interesado'}</small>`}
-        <div class="cash-links">${action('Ver ficha','find',sale.id,'text-button')}${remaining ? action('Cobrar','collect',sale.id,'text-button') : ''}</div>
-      </article>`;
-    }
 
     function transport({budgets, totals}) {
       return `<section class="cash-box cash-budget">
@@ -92,7 +77,7 @@
         ${table(name, ['Fecha', 'Concepto', 'Monto'], rows, 'Sin préstamos ni adelantos.')}
         </section>`;
     }
-    function html(entries, error, archiveButton) {
+    function html(entries, error, confirmedList) {
       const sales = sorted().map(r => r.sale);
       const summary = S.summary(sales);
       // La caja conserva los ingresos históricos aunque el coro deje el seguimiento comercial.
@@ -103,9 +88,8 @@
           `<span>${name}<strong class="${name === 'Vencido' && cents ? 'cash-negative' : ''}">${money(cents, currency)}</strong></span>`).join('')}</div>`).join('');
       const voided = entries.filter(e => e.voided);
       return `<div class="cash-panel">
-        <div class="cash-line cash-section"><h2>Coros</h2><div class="cash-labels"><span>${summary.confirmed} confirmados</span><span>${summary.interested} interesados</span></div>${archiveButton || ''}</div>
         <div class="cash-top">
-          <div class="cash-choirs">${sales.map(choir).join('') || empty(archiveButton ? 'No hay coros activos. Podés restaurarlos desde Archivados.' : 'Creá un coro para empezar a registrar sus pagos.')}</div>
+          ${confirmedList}
           ${error ? '' : transport(data)}
         </div>
         ${commercial ? `<div class="cash-commercial">${commercial}</div>` : ''}
@@ -119,51 +103,42 @@
       </div>`;
     }
 
-    function schedule(record) {
-      const {sale} = record;
-      const fields = `<div class="cash-hint span2"><b>${esc(sale.name)}</b> · ${money(C.unplanned(sale),sale.currency)} por distribuir. Se conservarán todas las cuotas y pagos actuales.</div>` +
-        field('Primer vencimiento','first',S.today(),'date','required') + field('Cantidad de meses','months',1,'number','required min="1" max="60" step="1"') +
-        '<div class="cash-schedule span2" role="status"></div>';
-      const form = showForm('Plan mensual',fields,'Crear cuotas',async values => {
-        await save({...sale,installments: CoralPlan.schedule(sale,values.first,Number(values.months))}, record.revision);
-      });
-      function preview() {
-        const box = form.querySelector('.cash-schedule');
-        try {
-          const next = CoralPlan.schedule(sale,form.elements.first.value,Number(form.elements.months.value));
-          box.innerHTML = next.slice(sale.installments.length).map(i =>
-            `<div class="cash-line"><span>${dateText(i.dueDate)}</span><strong>${money(i.amountCents,sale.currency)}</strong></div>`).join('');
-        } catch (error) { box.textContent = error.message; }
-      }
-      form.addEventListener('input',preview);
-      preview();
-    }
-
     function pay(record, selected) {
-      const options = eligible();
+      const options = record ? [record] : eligible();
       if (!options.length) {
         modal('Registrar cobro', '<p>Para cobrar necesitás un coro confirmado con saldo pendiente. Podés completar el importe en Editar ficha.</p><div class="modal-actions">' + button('Cerrar','close') + '</div>');
         return;
       }
       const today = S.today();
+      const methodsFor = sale => {
+        const methods = new Set(paymentMethods.filter(method => method !== 'Otro'));
+        for (const item of sale.installments) for (const {method} of item.payments) {
+          if (method && method !== 'Otro') methods.add(method);
+        }
+        return [...methods, 'Otro'];
+      };
       const fields = selectField('Coro','choir',options.map(({sale}) => [sale.id, sale.name + ' · ' + tripName(sale.tripId)]), record?.sale.id || '') +
         field('Fecha de pago','date',today,'date',`required max="${today}"`) +
         '<div data-pay-for class="span2 form-grid"></div>' +
         selectField('Moneda recibida','currency', C.currencies) + amountInput('Importe recibido','amount',0) +
         '<div class="span2 form-grid" data-exchange hidden></div>' +
-        selectField('Medio de pago','method',paymentMethods,'Transferencia') +
+        '<div data-methods></div>' +
+        '<label class="field" data-other-method hidden>Otro medio<input name="other" maxlength="100" placeholder="Ej. Billetera digital"></label>' +
         field('Referencia o nota','note','','text','maxlength="300"') +
-        '<output class="cash-hint span2" data-preview></output>';
+        '<output class="cash-hint span2" data-preview></output>' + CoralReceipts.fields();
       const form = showForm('Registrar pago',fields,'Guardar pago',async values => {
         const current = byId(values.choir);
         const {sale} = current;
         const {amountCents, receivedCents} = amounts();
-        const payment = {date: values.date, method: values.method, note: values.note.trim(), memberId: values.member,
+        const payment = {date: values.date, method: values.method === 'Otro' ? values.other.trim() || 'Otro' : values.method, note: values.note.trim(), memberId: values.member,
           amountCents, receivedCents, receivedCurrency: values.currency};
+        const receipts = readReceipts();
+        if (receipts.length) payment.receipts = receipts;
         if (values.rate) payment.rate = values.rate;
         const updated = C.receive(sale,values.quota,payment);
         await save(updated,current.revision);
       });
+      const readReceipts = CoralReceipts.mount(form);
       const el = form.elements;
       const fx = form.querySelector('[data-exchange]');
       const current = () => byId(el.choir.value).sale;
@@ -210,9 +185,12 @@
       }
       function refresh() {
         const sale = current();
+        form.querySelector('[data-methods]').innerHTML = selectField('Medio de pago','method',methodsFor(sale),'Transferencia');
+        form.querySelector('[data-other-method]').hidden = true;
+        el.other.value = '';
         members = CoralPlan.balances(sale).filter(m => m.id && m.balanceCents > 0);
         const quotas = sale.installments.filter(i => !i.direct).map((i,idx) => ({i, idx, due:S.installmentStatus(i).balanceCents})).filter(r => r.due)
-          .sort((a,b) => a.i.dueDate.localeCompare(b.i.dueDate)).map(({i,idx,due}) => [i.id, 'Cuota ' + (idx+1) + ' · ' + dateText(i.dueDate) + ' · ' + money(due,sale.currency)]);
+          .sort((a,b) => a.i.dueDate.localeCompare(b.i.dueDate)).map(({i,idx,due}) => [i.id, (i.label || 'Cuota ' + (idx+1)) + ' · ' + dateText(i.dueDate) + ' · ' + money(due,sale.currency)]);
         if (C.unplanned(sale)) quotas.push(['','Pago directo · ' + money(C.unplanned(sale),sale.currency) + ' sin distribuir']);
         form.querySelector('[data-pay-for]').innerHTML = selectField('Aplicar a','quota',quotas,selected?.id ?? quotas[0][0]) +
           selectField('Quién paga','member',[['','Coro completo'],...members.map(m => [m.id, m.name + ' · ' + money(m.balanceCents,sale.currency)])]) +
@@ -222,7 +200,8 @@
       }
       form.addEventListener('change', event => {
         const key = event.target.name;
-        if (key === 'choir') refresh();
+        if (key === 'method') form.querySelector('[data-other-method]').hidden = el.method.value !== 'Otro';
+        else if (key === 'choir') refresh();
         else if (['quota','member','currency'].includes(key)) currency();
       });
       form.addEventListener('input', event => {
@@ -314,32 +293,17 @@
       const p = quota.payments.find(item => item.id === id);
       const person = sale.members?.find(m => m.id === p.memberId)?.name;
       modal('Detalle del ingreso',`<p><strong>${esc(sale.name)}</strong> · ${esc(person || 'Coro completo')}</p>
-        <p>${dateText(p.date)} · ${esc(p.method)} · ${quota.direct ? 'Pago directo' : 'Cuota ' + (sale.installments.filter(i => !i.direct).indexOf(quota)+1)}</p>
+        <p>${dateText(p.date)} · ${esc(p.method)} · ${quota.direct ? 'Pago directo' : esc(quota.label) || 'Cuota ' + (sale.installments.filter(i => !i.direct).indexOf(quota)+1)}</p>
         <p>Recibido · ${money(p.receivedCents ?? p.amountCents,p.receivedCurrency ?? sale.currency)}<br>
-        Aplicado · ${money(p.amountCents,sale.currency)}${p.rate ? ' · Cotización ' + esc(p.rate) : ''}</p><p>${esc(p.note)}</p>
+        Aplicado · ${money(p.amountCents,sale.currency)}${p.rate ? ' · Cotización ' + esc(p.rate) : ''}</p><p>${esc(p.note)}</p>${CoralReceipts.links(p.receipts)}
         <div class="modal-actions">${sale.archived ? '<span class="chip">Coro archivado</span>' : '<button type="button" class="secondary" data-show-payment>Ver en la ficha</button>'}${button('Cerrar','close')}</div>`);
-      if (!sale.archived) $('#modal [data-show-payment]').onclick = () => {closeModal(); find(sale.id,true);};
-    }
-    function find(id,open=false) {
-      const filter = page.querySelector('[name="sales-filter"]');
-      if (filter.value !== 'all' && filter.value !== byId(id).sale.status) {
-        filter.value = 'all';
-        filter.dispatchEvent(new Event('change',{bubbles:true}));
-      }
-      const card = page.querySelector('[data-record="' + id + '"]');
-      if (!card) return;
-      if (open && card.querySelector('details')) card.querySelector('details').open = true;
-      card.focus({preventScroll:true});
-      card.scrollIntoView({block:'start'});
+      if (!sale.archived) $('#modal [data-show-payment]').onclick = () => {closeModal(); openChoir(sale.id, p.id);};
     }
     page.addEventListener('click', event => {
       const b = event.target.closest('[data-cash-action]');
       if (!b) return;
       const {cashAction:act,id} = b.dataset;
-      if (act === 'find') find(id);
-      if (act === 'choir-edit') editSale(byId(id));
       if (act === 'pay') pay();
-      if (act === 'collect') pay(byId(id));
       if (act === 'budget' || act === 'expense') entryForm(act);
       if (act === 'personal') entryForm('advance',id);
       if (act === 'edit') {
@@ -348,7 +312,7 @@
       }
       if (act === 'receipt') receipt(byId(b.closest('tr').dataset.source),id);
     });
-    return {html, schedule, pay};
+    return {html, pay};
   }
   window.CoralCashUI = {create};
 })();
